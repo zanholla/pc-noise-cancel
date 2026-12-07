@@ -1,0 +1,94 @@
+# Active Noise Cancellation - Editor Configuration
+
+# VS Code settings
+{
+    "files.encoding": "utf8",
+    "files.eol": "\n",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false,
+    "editor.rulers": [80, 120],
+    
+    "c.clangFormat.enabled": true,
+    "c.clangFormat.style": "file",
+    "c.clangFormat.indentationWidth": 4,
+    "c.clangFormat.tabWidth": 4,
+    
+    "files.exclude": {
+        "**/.git": true,
+        "**/.DS_Store": true,
+        "**/build": true,
+        "**/dist": true,
+        "**/node_modules": true
+    },
+    
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/dist/**": true,
+        "**/.git/**": true
+    },
+    
+    "files.associations": {
+        "*.cmake": "cmake",
+        "*.in": "cmake"
+    }
+}
+
+# Vim settings (.vimrc)
+set tabstop=4
+set shiftwidth=4
+set expandtab
+set smartindent
+set list
+set listchars=tab:»·,trail:·
+set nowrap
+set linebreak
+set nu
+set ruler
+set background=dark
+syntax on
+
+# clang-format configuration (.clang-format)
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+AccessModifierOffset: -1
+ConstructorInitializerIndentWidth: 4
+AlignAfterOpenBracket: Align
+AlignConsecutiveAssignments: false
+AlignConsecutiveDeclarations: false
+AlignOperands: true
+AllowAllParametersOfDeclarationOnNextLine: true
+AllowShortBlocksOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: true
+AllowShortLoopsOnASingleLine: true
+AlwaysBreakAfterReturnType: false
+AlwaysBreakBeforeMultilineStrings: true
+AlwaysBreakTemplateDeclarations: true
+BreakBeforeBinaryOperators: false
+BreakBeforeBraces: Attach
+BreakBeforeTernaryOperators: true
+BreakConstructorInitializers: before-colon
+BreakInheritanceList: before-colon
+BreakStringLiterals: true
+ConstructorInitializerIndentWidth: 4
+ContinuationIndentWidth: 4
+Cpp11BracedListStyle: true
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReflowComments: true
+SortIncludes: true
+SortUsingDeclarations: true
+SpaceAfterTemplateKeyword: true
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyParentheses: false
+SpacesBeforeTrailingComments: 2
+Standard: Auto

@@ -1,0 +1,89 @@
+# Active Noise Cancellation - Gitignore
+
+# Build artifacts
+build/
+cmake-build-*/
+dist/
+*.cmake
+*.vcxproj
+*.vcxproj.filters
+*.sln
+*.suo
+*.user
+*.userprefs
+*.sdf
+*.bak
+*.orig
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# Test files
+*.gcov
+*.gcno
+*.gcda
+coverage/
+*.log
+test-results/
+test_output/
+
+# Generated files
+config.json
+*.json
+*.h.in
+*.c.in
+
+# Binary files
+*.a
+*.o
+*.so
+*.dylib
+*.exe
+*.dll
+*.lib
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*~
+
+# Audio files (if any are used for testing)
+*.wav
+*.mp3
+*.flac
+
+# Documentation build
+docs/build/
+*.md.tmp
+
+# Local configuration
+local_*.h
+local_*.c
+config_local.h
+
+# Performance profiling
+*.prof
+*.trace
+valgrind/
+callgrind.out.*
+
+# Security sensitive files
+*.pem
+*.key
+*.crt
+secrets/
+
+# Docker
+Dockerfile.local
+.dockerignore

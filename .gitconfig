@@ -1,0 +1,77 @@
+# Active Noise Cancellation - Git Configuration
+
+[core]
+    editor = vim
+    whitespace = fix,-indent-with-non-tab,-space-after-statement,-trailing-space
+    autocrlf = input
+    safecrlf = true
+
+[alias]
+    # General
+    co = checkout
+    br = branch
+    ci = commit
+    st = status
+    lg = log --graph --oneline --decorate --all
+
+    # Search
+    find = log --pretty=format:"%h %s" --name-status
+
+    # History
+    history = log --pretty=format:"%h %ad %s" --date=short
+
+    # Branches
+    current = rev-parse --abbrev-ref HEAD
+    merged = branch --merged
+    unmerged = branch --no-merged
+
+    # Remote
+    pull-all = !git fetch --all && git pull --all
+    push-all = !git push --all && git push --tags
+
+    # Working with changes
+    changes = diff --stat
+    staged = diff --cached
+    unstaged = diff --name-only
+
+    # Debugging
+    blame = blame -w
+    bisect = bisect
+    whatchanged = whatchanged
+
+[branch]
+    autosuggest = true
+    default = main
+
+[pull]
+    rebase = true
+
+[push]
+    default = simple
+    autoSetup = true
+
+[merge]
+    ff = only
+    tool = vimdiff
+
+[diff]
+    compactionHeuristic = true
+    colorMoved = default
+
+[log]
+    date = short
+    decorate = short
+    graph = true
+
+[color]
+    ui = auto
+    branch = auto
+    diff = auto
+    interactive = auto
+    status = auto
+
+[help]
+    autocorrect = 10
+
+[init]
+    defaultBranch = main

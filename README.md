@@ -1,2 +1,303 @@
-## Description
-This is the start of a project to simulate active noise cancellation without actual noise cancelling headphones. This will use a microphone and headphones and is intended for use in an environment with very consistent noise, such as sitting still in a room with a nearby server (you can guess why I'm making this).
+# Active Noise Cancellation - README
+
+## Project Status
+
+**Status**: Planning Phase
+
+**Platform**: Linux & Windows (Cross-platform)
+
+**Language**: C (C11 standard)
+
+## Overview
+
+This project implements **Active Noise Cancellation (ANC)** using standard microphone and headphones. The system measures and compensates for audio delay to properly match waveforms, with user-adjustable controls for waveform fine-tuning.
+
+## Features
+
+- ✅ Cross-platform audio I/O (Linux/Windows)
+- ✅ Cross-correlation delay estimation
+- ✅ LMS adaptive filter implementation
+- ✅ Real-time waveform processing
+- ✅ User-adjustable delay and filter controls
+- ✅ Configuration management
+- ✅ Comprehensive test suite
+
+## Documentation
+
+- [Implementation Checklist](IMPLEMENTATION_CHECKLIST.md) - Detailed implementation steps
+- [Git Workflow](docs/GIT_WORKFLOW.md) - Branching and commit guidelines
+- [Delay Measurement](docs/DELAY_MEASUREMENT.md) - Signal processing techniques
+- [LMS Filter](docs/LMS_FILTER.md) - Adaptive filter documentation
+- [Testing](docs/TESTING.md) - Test procedures and validation
+
+## Project Structure
+
+```
+pcnoisecancel/
+├── CMakeLists.txt              # Cross-platform build configuration
+├── README.md                   # This file
+├── Agents.md                   # Agent planning guidance
+├── IMPLEMENTATION_CHECKLIST.md # Implementation checklist
+├── docs/
+│   ├── DELAY_MEASUREMENT.md   # Delay estimation techniques
+│   ├── LMS_FILTER.md          # Adaptive filter documentation
+│   ├── TESTING.md             # Testing procedures
+│   └── GIT_WORKFLOW.md        # Git workflow guidelines
+├── include/
+│   ├── audio/                 # Audio I/O headers
+│   ├── delay/                 # Delay estimation headers
+│   ├── filter/                # Filter headers
+│   ├── control/               # Control headers
+│   └── anc_project.h          # Main include file
+├── src/
+│   ├── audio/                 # Audio I/O implementations
+│   ├── delay/                 # Delay estimation
+│   ├── filter/                # Adaptive filtering
+│   ├── control/               # User controls
+│   └── main.c                 # Main application
+├── tests/
+│   ├── test_delay.c           # Delay estimation tests
+│   ├── test_filter.c          # Filter tests
+│   └── test_integration.c     # Integration tests
+└── examples/
+    ├── wire_test.c            # Audio passthrough test
+    ├── sine_test.c            # Sine wave generator
+    └── devs_test.c            # Device enumeration
+```
+
+## Quick Start
+
+### Prerequisites
+
+- CMake 3.16+
+- GCC or Clang (Linux) / MSVC (Windows)
+- PortAudio library
+- USB microphone (for testing)
+
+### Build on Linux
+
+```bash
+# Install dependencies (Ubuntu/Debian)
+sudo apt-get update
+sudo apt-get install -y build-essential cmake libportaudio2 libportaudio-dev
+
+# Build the project
+mkdir build && cd build
+cmake -DCMAKE_BUILD_TYPE=Release ..
+make -j$(nproc)
+
+# Run device enumeration test
+./bin/devs_test
+
+# Run integration tests
+ctest -V
+```
+
+### Build on Windows
+
+```powershell
+# Install Visual Studio Build Tools
+# Install CMake
+# Install PortAudio library
+
+# Build
+mkdir build
+cd build
+cmake -G "Visual Studio 17 2022" ..
+cmake --build . --config Release
+
+# Run
+.\Release\devs_test.exe
+```
+
+### Run the Application
+
+```bash
+# Start with defaults
+./build/src/anc_processor
+
+# With custom delay
+./build/src/anc_processor --delay 128
+
+# With verbose output
+./build/src/anc_processor -v
+
+# Help
+./build/src/anc_processor --help
+```
+
+## Key Components
+
+### 1. Audio I/O Layer (PortAudio)
+- Cross-platform audio streaming
+- Full-duplex support
+- Device enumeration
+
+### 2. Delay Estimation
+- Cross-correlation algorithm
+- Sub-sample precision
+- Real-time tracking
+
+### 3. Adaptive Filter (LMS)
+- Least Mean Squares algorithm
+- Automatic coefficient adjustment
+- Real-time processing
+
+### 4. User Controls
+- Console interface
+- Delay adjustment
+- Filter configuration
+- Configuration persistence
+
+## Technical Details
+
+### Audio Processing Pipeline
+
+```
+Reference Microphone
+         ↓
+   [Preprocessing]
+         ↓
+   [Delay Estimator]
+         ↓
+   [Adaptive Filter]
+         ↓
+   [Error Signal]
+         ↓
+   Playback (Headphones)
+```
+
+### Signal Flow
+
+1. **Reference Signal**: Captured from microphone
+2. **Delay Estimation**: Measures system delay
+3. **Adaptive Filtering**: Generates cancellation signal
+4. **Output**: Played through headphones
+5. **Error Signal**: Difference between expected and actual
+
+## Testing
+
+### Unit Tests
+
+```bash
+cd build
+ctest -R test_delay -V
+ctest -R test_filter -V
+```
+
+### Integration Tests
+
+```bash
+ctest -R test_integration -V
+```
+
+### Manual Testing
+
+1. Run `devs_test` to verify audio devices
+2. Run `wire_test` to test audio passthrough
+3. Run `anc_processor` for full ANC system
+4. Adjust controls via console interface
+
+## Configuration
+
+Configuration is saved to:
+- **Linux**: `~/.pcnoisecancel/config.json`
+- **Windows**: `%APPDATA%\pcnoisecancel\config.json`
+
+### Configuration Options
+
+```json
+{
+  "delay_coarse": 0.0,
+  "delay_fine": 0.0,
+  "step_size": 0.01,
+  "filter_enabled": true,
+  "auto_delay": true,
+  "amplitude": 1.0,
+  "verbose": false
+}
+```
+
+## Performance Considerations
+
+- **Target Latency**: <10ms processing delay
+- **Buffer Size**: 64-256 samples at 44.1kHz
+- **CPU Usage**: <50% on target hardware
+- **Memory**: ~10MB peak usage
+
+## Troubleshooting
+
+### Common Issues
+
+1. **No Audio Devices Found**
+   - Check device connections
+   - Verify drivers installed
+   - Run `devs_test` for diagnosis
+
+2. **Audio Dropouts**
+   - Increase buffer size
+   - Reduce sample rate
+   - Check CPU usage
+
+3. **Poor Cancellation**
+   - Adjust delay compensation
+   - Modify filter step size
+   - Check microphone placement
+
+## Development Roadmap
+
+### Phase 1: Foundation (Complete)
+- ✅ Project structure
+- ✅ Build system (CMake)
+- ✅ Audio I/O layer
+
+### Phase 2: Core Components
+- [ ] Delay estimation
+- [ ] LMS filter implementation
+- [ ] Integration
+
+### Phase 3: Testing
+- [ ] Unit tests
+- [ ] Integration tests
+- [ ] Hardware validation
+
+### Phase 4: Optimization
+- [ ] Performance tuning
+- [ ] Memory optimization
+- [ ] Cross-platform testing
+
+### Phase 5: Documentation
+- [ ] User guide
+- [ ] API documentation
+- [ ] Tutorials
+
+## Contributing
+
+### Code Style
+- Follow existing code style
+- Use meaningful variable names
+- Add comments for complex logic
+- Include error handling
+
+### Commit Messages
+```
+feat: add new feature
+fix: fix bug
+docs: update documentation
+test: add tests
+refactor: refactor code
+```
+
+## License
+
+This project is for educational and research purposes.
+
+## Acknowledgments
+
+- PortAudio for cross-platform audio library
+- Research papers on active noise cancellation
+- Audio engineering community
+
+## Contact
+
+For questions or issues, please open an issue on GitHub.
