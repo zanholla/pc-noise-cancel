@@ -1,11 +1,19 @@
 add_executable(devs_test devs_test.c)
+target_include_directories(devs_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(devs_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(devs_test PRIVATE ${PORTAUDIO_LIBRARIES})
 
 add_executable(wire_test wire_test.c)
+target_include_directories(wire_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(wire_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(wire_test PRIVATE ${PORTAUDIO_LIBRARIES})
 
 add_executable(sine_test sine_test.c)
+target_include_directories(sine_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(sine_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(sine_test PRIVATE ${PORTAUDIO_LIBRARIES})
 
 add_executable(pink_noise_test pink_noise_test.c)
+target_include_directories(pink_noise_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(pink_noise_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(pink_noise_test PRIVATE ${PORTAUDIO_LIBRARIES})

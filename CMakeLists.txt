@@ -51,6 +51,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 include_directories(${CMAKE_SOURCE_DIR}/src)
 include_directories(${CMAKE_SOURCE_DIR}/include)
 
+# Add PortAudio include directory
+include_directories(${PORTAUDIO_INCLUDE_DIRS})
+
 # Add subdirectories first (creates targets)
 add_subdirectory(src)
 add_subdirectory(tests)

@@ -42,9 +42,13 @@ mkdir build
 cd build
 
 # Configure with CMake using vcpkg toolchain
-cmake -G "Visual Studio 17 2022" -DCMAKE_TOOLCHAIN_FILE=../vcpkg/scripts/buildsystems/vcpkg.cmake ..
+# Important: Use -DVariableName=value syntax (not DVariableName=value)
+# The error "Ignoring extra path" occurs when the leading dash is missing
+cmake -G "Visual Studio 17 2022" `
+    -DCMAKE_TOOLCHAIN_FILE=C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake `
+    -DPortAudio_DIR=C:/vcpkg/packages/portaudio_x64-windows `
+    -DCMAKE_PREFIX_PATH=C:/vcpkg/packages/portaudio_x64-windows ..
 
-# Build
 cmake --build . --config Release
 ```
 
@@ -76,7 +80,7 @@ cd portaudio
 mkdir build
 cd build
 
-# Configure with CMake
+# Configure with CMake - use full path with proper -D syntax
 cmake -G "Visual Studio 17 2022" -DCMAKE_INSTALL_PREFIX=C:/portaudio ..
 
 # Build
@@ -106,9 +110,12 @@ mkdir build
 cd build
 
 # Configure with CMake
+# Note: The -DPortAudio_DIR should be the directory containing PortAudioConfig.cmake
 cmake -G "Visual Studio 17 2022" ^
     -DPortAudio_DIR=C:/portaudio ^
-    -DCMAKE_PREFIX_PATH=C:/portaudio ..
+    -DCMAKE_PREFIX_PATH=C:/portaudio ^
+    -DPortAudio_INCLUDE_DIR=C:/portaudio/include ^
+    -DPortAudio_LIBRARY=C:/portaudio/lib/portaudio.lib ..
 
 # Build
 cmake --build . --config Release
@@ -163,6 +170,32 @@ cmake -G "Visual Studio 17 2022" -A Win32 ..
 ### Missing DLL Files at Runtime
 
 PortAudio may depend on other DLLs (like OpenAL). Ensure these are in your PATH or in the same directory as your executable.
+
+### Common CMake Errors
+
+#### Error: "Ignoring extra path from command line"
+**Cause**: Missing leading dash in CMake variable names. Using `DPortAudio_DIR=value` instead of `-DPortAudio_DIR=value`.
+
+**Solution**: Always use `-DVariableName=value` syntax:
+```powershell
+# Wrong:
+cmake -G "Visual Studio 17 2022" DPortAudio_DIR=C:/portaudio ..
+
+# Correct:
+cmake -G "Visual Studio 17 2022" -DPortAudio_DIR=C:/portaudio ..
+```
+
+#### Error: "Cannot open include file: 'portaudio.h': No such file or directory"
+**Cause**: PortAudio include directory not found by CMake.
+
+**Solution**: Explicitly specify the PortAudio paths:
+```powershell
+cmake -G "Visual Studio 17 2022" ^
+    -DPortAudio_DIR=C:/portaudio ^
+    -DCMAKE_PREFIX_PATH=C:/portaudio ^
+    -DPortAudio_INCLUDE_DIR=C:/portaudio/include ^
+    -DPortAudio_LIBRARY=C:/portaudio/lib/portaudio.lib ..
+```
 
 ## Testing on Windows
 
