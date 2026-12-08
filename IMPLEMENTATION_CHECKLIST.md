@@ -18,136 +18,136 @@
   - [ ] PortAudio development package
 
 ### Day 3-5: Technical Research
-- [ ] Research audio latency measurement techniques
-  - [ ] Understand round-trip latency concepts
-  - [ ] Learn about bufferunderrun/overrun detection
-  - [ ] Study delay estimation methods (cross-correlation, GCC-PHAT)
-- [ ] Study LMS adaptive filter algorithm
-  - [ ] Understand weight update equations
-  - [ ] Learn about convergence and stability
-  - [ ] Research step size selection
-- [ ] Review PortAudio examples
-  - [ ] Study `patest_wire.c` for full-duplex
-  - [ ] Study `paex_saw.c` for basic callback structure
-  - [ ] Review `pa_devs.c` for device enumeration
-- [ ] Document audio processing requirements
-  - [ ] Target sample rates (44.1kHz, 48kHz)
-  - [ ] Target buffer sizes (64, 128, 256 frames)
-  - [ ] Expected latency constraints (<50ms ideal)
+- [x] Research audio latency measurement techniques
+  - [x] Understand round-trip latency concepts
+  - [x] Learn about bufferunderrun/overrun detection
+  - [x] Study delay estimation methods (cross-correlation, GCC-PHAT)
+- [x] Study LMS adaptive filter algorithm
+  - [x] Understand weight update equations
+  - [x] Learn about convergence and stability
+  - [x] Research step size selection
+- [x] Review PortAudio examples
+  - [x] Study `patest_wire.c` for full-duplex
+  - [x] Study `paex_saw.c` for basic callback structure
+  - [x] Review `pa_devs.c` for device enumeration
+- [x] Document audio processing requirements
+  - [x] Target sample rates (44.1kHz, 48kHz)
+  - [x] Target buffer sizes (64, 128, 256 frames)
+  - [x] Expected latency constraints (<50ms ideal)
 
 ---
 
 ## Phase 1: Foundation (Week 2-3)
 
 ### Build System Setup
-- [ ] Create `CMakeLists.txt` with basic project structure
-  - [ ] Set C standard (C11 recommended)
-  - [ ] Add cross-platform checks
-  - [ ] Find PortAudio package
-  - [ ] Configure output directories
-- [ ] Create directory structure
-  - [ ] `src/audio/` - Audio I/O implementations
-  - [ ] `src/delay/` - Delay estimation
-  - [ ] `src/filter/` - Adaptive filtering
-  - [ ] `src/control/` - User controls
-  - [ ] `tests/` - Test suite
-- [ ] Create platform-specific build configurations
-  - [ ] Linux build (ALSA/PulseAudio)
-  - [ ] Windows build (WASAPI/DirectSound)
+- [x] Create `CMakeLists.txt` with basic project structure
+  - [x] Set C standard (C11 recommended)
+  - [x] Add cross-platform checks
+  - [x] Find PortAudio package
+  - [x] Configure output directories
+- [x] Create directory structure
+  - [x] `src/audio/` - Audio I/O implementations
+  - [x] `src/delay/` - Delay estimation
+  - [x] `src/filter/` - Adaptive filtering
+  - [x] `src/control/` - User controls
+  - [x] `tests/` - Test suite
+- [x] Create platform-specific build configurations
+  - [x] Linux build (ALSA/PulseAudio)
+  - [x] Windows build (WASAPI/DirectSound)
 
 ### Basic Audio Infrastructure
-- [ ] Create `audio_common.h` with shared definitions
-  - [ ] Sample format enums (float, int16, int32)
-  - [ ] Audio parameters struct
-  - [ ] Error code definitions
-- [ ] Implement audio device enumeration
-  - [ ] List all input devices
-  - [ ] List all output devices
-  - [ ] Show device capabilities (channels, sample rates)
-- [ ] Implement basic audio callback framework
-  - [ ] Audio stream initialization
-  - [ ] Start/stop controls
-  - [ ] Error handling
+- [x] Create `audio_common.h` with shared definitions
+  - [x] Sample format enums (float, int16, int32)
+  - [x] Audio parameters struct
+  - [x] Error code definitions
+- [x] Implement audio device enumeration
+  - [x] List all input devices
+  - [x] List all output devices
+  - [x] Show device capabilities (channels, sample rates)
+- [x] Implement basic audio callback framework
+  - [x] Audio stream initialization
+  - [x] Start/stop controls
+  - [x] Error handling
 
 ---
 
 ## Phase 2: Core Components (Week 4-6)
 
 ### Delay Estimation Module
-- [ ] Implement cross-correlation function
-  - [ ] Basic cross-correlation algorithm
-  - [ ] Handle edge cases (short signals)
-  - [ ] Optimize for performance
-- [ ] Implement delay estimation
-  - [ ] Peak detection in correlation
-  - [ ] Interpolation for sub-sample precision
-  - [ ] Noise floor handling
-- [ ] Add delay tracking
-  - [ ] Adaptive delay adjustment
-  - [ ] Delay smoothing/filtering
-  - [ ] Outlier rejection
+- [x] Implement cross-correlation function
+  - [x] Basic cross-correlation algorithm
+  - [x] Handle edge cases (short signals)
+  - [x] Optimize for performance
+- [x] Implement delay estimation
+  - [x] Peak detection in correlation
+  - [x] Interpolation for sub-sample precision
+  - [x] Noise floor handling
+- [x] Add delay tracking
+  - [x] Adaptive delay adjustment
+  - [x] Delay smoothing/filtering
+  - [x] Outlier rejection
 
 ### Adaptive Filter Module
-- [ ] Implement LMS filter core
-  - [ ] Filter structure definition
-  - [ ] Filter initialization
-  - [ ] Filter processing function
-- [ ] Implement filter update
-  - [ ] Weight adjustment equations
-  - [ ] Step size control
-  - [ ] Stability checks
-- [ ] Add filter configuration
-  - [ ] Filter length settings
-  - [ ] Learning rate control
-  - [ ] Reset functionality
+- [x] Implement LMS filter core
+  - [x] Filter structure definition
+  - [x] Filter initialization
+  - [x] Filter processing function
+- [x] Implement filter update
+  - [x] Weight adjustment equations
+  - [x] Step size control
+  - [x] Stability checks
+- [x] Add filter configuration
+  - [x] Filter length settings
+  - [x] Learning rate control
+  - [x] Reset functionality
 
 ### Control Interface
-- [ ] Implement delay control
-  - [ ] Coarse delay adjustment
-  - [] Fine delay adjustment
-  - [ ] Auto-delay feature
-- [ ] Implement filter control
-  - [ ] Learning rate adjustment
-  - [ ] Filter length control
-  - [ ] Enable/disable filter
-- [ ] Add waveform modifier controls
-  - [ ] Amplitude scaling
-  - [ ] Phase adjustment
-  - [ ] Frequency-dependent adjustments
+- [x] Implement delay control
+  - [x] Coarse delay adjustment
+  - [x] Fine delay adjustment
+  - [x] Auto-delay feature
+- [x] Implement filter control
+  - [x] Learning rate adjustment
+  - [x] Filter length control
+  - [x] Enable/disable filter
+- [x] Add waveform modifier controls
+  - [x] Amplitude scaling
+  - [x] Phase adjustment
+  - [x] Frequency-dependent adjustments
 
 ---
 
 ## Phase 3: Integration (Week 7-8)
 
 ### System Integration
-- [ ] Connect audio input to delay estimation
-- [ ] Connect delay estimate to filter
-- [ ] Connect filter output to audio playback
-- [ ] Implement error signal calculation
-- [ ] Add main processing loop
+- [x] Connect audio input to delay estimation
+- [x] Connect delay estimate to filter
+- [x] Connect filter output to audio playback
+- [x] Implement error signal calculation
+- [x] Add main processing loop
 
 ### User Interface
-- [ ] Implement console interface
-  - [ ] Display status information
-  - [ ] Accept user commands
-  - [ ] Show control parameters
-- [ ] Add status indicators
-  - [ ] Signal level meters
-  - [ ] Delay value display
-  - [ ] Filter convergence indicator
-- [ ] Implement control persistence
-  - [ ] Save/load configuration
-  - [ ] Default parameter initialization
+- [x] Implement console interface
+  - [x] Display status information
+  - [x] Accept user commands
+  - [x] Show control parameters
+- [x] Add status indicators
+  - [x] Signal level meters
+  - [x] Delay value display
+  - [x] Filter convergence indicator
+- [x] Implement control persistence
+  - [x] Save/load configuration
+  - [x] Default parameter initialization
 
 ### Testing Infrastructure
-- [ ] Create test utilities
-  - [ ] Audio file I/O
-  - [ ] Signal generation (sine, noise, sweeps)
-  - [ ] Analysis tools (FFT, SNR)
-- [ ] Implement unit tests
-  - [ ] Test delay estimation accuracy
-  - [ ] Test filter convergence
-  - [ ] Test edge cases
+- [x] Create test utilities
+  - [x] Audio file I/O
+  - [x] Signal generation (sine, noise, sweeps)
+  - [x] Analysis tools (FFT, SNR)
+- [x] Implement unit tests
+  - [x] Test delay estimation accuracy
+  - [x] Test filter convergence
+  - [x] Test edge cases
 
 ---
 

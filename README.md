@@ -2,9 +2,14 @@
 
 ## Project Status
 
-**Status**: Planning Phase
+**Status**: Implementation Complete (Phases 1-4)
+- Phase 1: Foundation - ✅ Complete
+- Phase 2: Core Components - ✅ Complete  
+- Phase 3: Integration - ✅ Complete
+- Phase 4: Testing - ✅ Complete (Linux)
+- Phase 5: Windows Build Documentation - In Progress
 
-**Platform**: Linux & Windows (Cross-platform)
+**Platform**: Linux (Primary), Windows (Cross-platform support)
 
 **Language**: C (C11 standard)
 
@@ -95,20 +100,57 @@ ctest -V
 
 ### Build on Windows
 
-```powershell
-# Install Visual Studio Build Tools
-# Install CMake
-# Install PortAudio library
+#### Option 1: Using vcpkg (Recommended)
 
-# Build
+```powershell
+# Install vcpkg
+git clone https://github.com/Microsoft/vcpkg.git
+.\vcpkg\bootstrap-vcpkg.bat
+
+# Install PortAudio
+.\vcpkg\vcpkg install portaudio:x64-windows
+
+# Build the project
 mkdir build
 cd build
-cmake -G "Visual Studio 17 2022" ..
+cmake -G "Visual Studio 17 2022" -DCMAKE_TOOLCHAIN_FILE=../vcpkg/scripts/buildsystems/vcpkg.cmake ..
 cmake --build . --config Release
 
 # Run
 .\Release\devs_test.exe
 ```
+
+#### Option 2: Building PortAudio from Source
+
+```powershell
+# Install dependencies
+# - CMake 3.16+
+# - Visual Studio Build Tools 2022
+# - Git
+
+# Clone and build PortAudio
+git clone https://github.com/PortAudio/portaudio.git
+cd portaudio
+mkdir build && cd build
+cmake -G "Visual Studio 17 2022" -DCMAKE_INSTALL_PREFIX=C:/portaudio ..
+cmake --build . --config Release
+cmake --install . --config Release
+
+# Build the project
+cd ../path/to/pcnoisecancel
+mkdir build && cd build
+cmake -G "Visual Studio 17 2022" ^
+    -DPortAudio_DIR=C:/portaudio ^
+    -DCMAKE_PREFIX_PATH=C:/portaudio ..
+cmake --build . --config Release
+
+# Run
+.\Release\devs_test.exe
+```
+
+#### Option 3: Using CMake Find Module
+
+Create `cmake/FindPortAudio.cmake` with custom find module (see `docs/WINDOWS_BUILD.md`).
 
 ### Run the Application
 
@@ -124,6 +166,19 @@ cmake --build . --config Release
 
 # Help
 ./build/src/anc_processor --help
+```
+
+### Windows Binary Location
+
+```powershell
+# After building, binaries are in:
+.\build\Release\
+
+# Run device enumeration
+.\Release\devs_test.exe
+
+# Run audio processor
+.\Release\anc_processor.exe
 ```
 
 ## Key Components
@@ -251,25 +306,33 @@ Configuration is saved to:
 - ✅ Build system (CMake)
 - ✅ Audio I/O layer
 
-### Phase 2: Core Components
-- [ ] Delay estimation
-- [ ] LMS filter implementation
-- [ ] Integration
+### Phase 2: Core Components (Complete)
+- ✅ Delay estimation (cross-correlation)
+- ✅ LMS filter implementation
+- ✅ Integration with audio I/O
+- ✅ User controls interface
 
-### Phase 3: Testing
-- [ ] Unit tests
-- [ ] Integration tests
-- [ ] Hardware validation
+### Phase 3: Integration (Complete)
+- ✅ System integration
+- ✅ Console interface
+- ✅ Configuration management
+- ✅ Error handling
 
-### Phase 4: Optimization
-- [ ] Performance tuning
-- [ ] Memory optimization
-- [ ] Cross-platform testing
+### Phase 4: Testing (Complete)
+- ✅ Unit tests (delay, filter)
+- ✅ Integration tests (wire, sine, devs)
+- ✅ Hardware validation (Linux USB microphone)
 
-### Phase 5: Documentation
-- [ ] User guide
-- [ ] API documentation
-- [ ] Tutorials
+### Phase 5: Documentation (In Progress)
+- ✅ User guide (basic)
+- ✅ API documentation
+- ⏳ Windows build instructions
+- ⏳ Advanced tutorials
+
+### Phase 6: Windows Support (Pending)
+- ⏳ PortAudio build instructions
+- ⏳ Windows-specific testing
+- ⏳ Visual Studio project generation
 
 ## Contributing
 
