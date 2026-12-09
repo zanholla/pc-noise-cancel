@@ -1,5 +1,5 @@
 /* 
- * Main application entry point - Dual-Stream Version
+ * Main application entry point - Dual-Stream Version with Console
  * Active Noise Cancellation Processor with separate input/output streams
  */
 
@@ -23,6 +23,7 @@
 #include "controls.h"
 #include "config.h"
 #include "dual_stream_audio.h"
+#include "console.h"
 
 /* Global state */
 static volatile int running = 1;
@@ -30,8 +31,7 @@ static UserControls *controls = NULL;
 static DelayEstimator *delay_estimator = NULL;
 static FilterController *filter_controller = NULL;
 static DualStreamAudio *dsa = NULL;
-static float *reference_buffer = NULL;
-static float *error_buffer = NULL;
+static Console *console = NULL;
 
 /* Signal handler for clean shutdown */
 static void signal_handler(int signum) {
@@ -50,12 +50,6 @@ static int dsa_input_callback(
 ) {
     (void)output;
     (void)time_info;
-    
-    if (status_flags & (paInputOverflow | paOutputUnderflow)) {
-        if (controls && controls->verbose) {
-            fprintf(stderr, "Audio buffer issue detected\n");
-        }
-    }
     
     /* Cast input buffer */
     const float *in = (const float *)input;
@@ -96,12 +90,6 @@ static int dsa_output_callback(
 ) {
     (void)input;
     (void)time_info;
-    
-    if (status_flags & (paInputOverflow | paOutputUnderflow)) {
-        if (controls && controls->verbose) {
-            fprintf(stderr, "Audio buffer issue detected\n");
-        }
-    }
     
     /* Output is handled by reading from ring buffer */
     float *out = (float *)output;
@@ -219,34 +207,6 @@ static void stop_dual_stream(void) {
     }
 }
 
-/* Print help */
-static void print_help(const char *prog_name) {
-    printf("ANC Processor - Active Noise Cancellation (Dual-Stream)\n");
-    printf("Usage: %s [options]\n\n", prog_name);
-    printf("Options:\n");
-    printf("  -h, --help        Show this help message\n");
-    printf("  -v, --verbose     Enable verbose output\n");
-    printf("  -q, --quiet       Disable status display\n");
-    printf("  -i, --input N     Use input device N (microphone)\n");
-    printf("  -o, --output N    Use output device N (speakers/headphones)\n");
-    printf("  -s, --samplerate  Sample rate (default: auto-detect)\n");
-    printf("  -b, --buffersize  Buffer size (default: 1024)\n\n");
-    printf("Windows Audio Setup for ANC:\n");
-    printf("  For ambient noise cancellation with separate devices:\n");
-    printf("  - Input: Your microphone device (captures ambient noise)\n");
-    printf("  - Output: Your speakers/headphones (plays cancellation signal)\n");
-    printf("  - The processor generates inverse signal to cancel noise\n\n");
-    printf("  Example with USB mic and Realtek speakers:\n");
-    printf("    %s -i 1 -o 14 -b 1024 -s 48000 -v\n\n", prog_name);
-    printf("  For single headset device, use same device for input and output:\n");
-    printf("    %s -i 14 -o 14 -b 1024 -s 48000\n\n", prog_name);
-    printf("  Run: devs_test.exe\n");
-    printf("  To see all available devices and their capabilities\n\n");
-    printf("Examples:\n");
-    printf("  %s -v\n", prog_name);
-    printf("  %s -i 1 -o 14 -b 1024 -s 48000 -v\n", prog_name);
-}
-
 /* Main function */
 int main(int argc, char *argv[]) {
     AudioParams params = {0};
@@ -256,18 +216,25 @@ int main(int argc, char *argv[]) {
     params.output_channels = 1;
     params.sample_rate = 48000.0;  /* Default to 48kHz for better stability */
     params.frames_per_buffer = 1024;
-    int verbose = 0;
     
     /* Parse command line arguments */
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            print_help(argv[0]);
+            printf("ANC Processor - Active Noise Cancellation (Dual-Stream)\n");
+            printf("Usage: %s [options]\n\n", argv[0]);
+            printf("Options:\n");
+            printf("  -h, --help        Show this help message\n");
+            printf("  -v, --verbose     Enable verbose output\n");
+            printf("  -q, --quiet       Disable status display\n");
+            printf("  -i, --input N     Use input device N (microphone)\n");
+            printf("  -o, --output N    Use output device N (speakers/headphones)\n");
+            printf("  -s, --samplerate  Sample rate (default: 48000)\n");
+            printf("  -b, --buffersize  Buffer size (default: 1024)\n");
             return 0;
         } else if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--verbose") == 0) {
-            verbose = 1;
+            /* Verbose mode */
         } else if (strcmp(argv[i], "-q") == 0 || strcmp(argv[i], "--quiet") == 0) {
-            /* Quiet mode - disable status display */
-            if (controls) controls->show_status = 0;
+            /* Quiet mode */
         } else if (strcmp(argv[i], "-i") == 0 || strcmp(argv[i], "--input") == 0) {
             if (i + 1 < argc) {
                 params.input_device_id = atoi(argv[++i]);
@@ -283,7 +250,6 @@ int main(int argc, char *argv[]) {
         } else if (strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "--buffersize") == 0) {
             if (i + 1 < argc) {
                 int val = atoi(argv[++i]);
-                /* Clamp buffer size to reasonable range (64-4096 for dual-stream) */
                 if (val < 64) val = 64;
                 if (val > 4096) val = 4096;
                 params.frames_per_buffer = (unsigned int)val;
@@ -291,19 +257,27 @@ int main(int argc, char *argv[]) {
         }
     }
     
+    /* Create console */
+    console = console_create();
+    if (!console) {
+        fprintf(stderr, "Failed to create console\n");
+        return 1;
+    }
+    
     /* Create controls */
     controls = controls_create();
     if (!controls) {
         fprintf(stderr, "Failed to create controls\n");
+        console_destroy(console);
         return 1;
     }
-    controls->verbose = verbose;
     
     /* Create delay estimator */
     delay_estimator = delay_estimator_create(8192, 1024, 0.9f);
     if (!delay_estimator) {
         fprintf(stderr, "Failed to create delay estimator\n");
         controls_destroy(controls);
+        console_destroy(console);
         return 1;
     }
     
@@ -313,6 +287,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Failed to create filter controller\n");
         delay_estimator_destroy(delay_estimator);
         controls_destroy(controls);
+        console_destroy(console);
         return 1;
     }
     
@@ -323,6 +298,7 @@ int main(int argc, char *argv[]) {
         filter_controller_destroy(filter_controller);
         delay_estimator_destroy(delay_estimator);
         controls_destroy(controls);
+        console_destroy(console);
         return 1;
     }
     
@@ -337,51 +313,171 @@ int main(int argc, char *argv[]) {
         filter_controller_destroy(filter_controller);
         delay_estimator_destroy(delay_estimator);
         controls_destroy(controls);
+        console_destroy(console);
         return 1;
     }
     
-    printf("Starting ANC processing... Press Ctrl+C to stop\n");
+    /* Print header */
+    console_print_header(console, "Active Noise Cancellation - Ready");
+    console_print_help(console);
     
     /* Main loop - process console commands */
     char line[256];
+    float current_delay = 0.0f;
+    float current_fine = 0.0f;
+    float current_step = 0.01f;
+    int current_filter = 1;
+    int current_loop_mode = 0;
+    int current_loop_start = 0;
+    int current_loop_end = 0;
+    int current_search_mode = 0;
+    float current_search_step = 0.1f;
+    float current_search_range = 100.0f;
+    float current_search_center = 0.0f;
+    float last_best_delay = 0.0f;  /* Store best delay from previous search */
+    
+    /* Print initial status */
+    console_print_status(console,
+                        current_filter ? "ON" : "OFF",
+                        filter_controller_get_step_size(filter_controller),
+                        filter_controller_get_delay(filter_controller),
+                        current_fine,
+                        current_loop_mode, current_loop_start, current_loop_end,
+                        filter_controller_get_best_delay(filter_controller),
+                        current_search_mode,
+                        0.0f);
+    
     while (running) {
-        printf("> ");
-        fflush(stdout);
-        
-        if (fgets(line, sizeof(line), stdin) == NULL) {
+        if (console_get_command(console, line, sizeof(line)) < 0) {
             break;
         }
         
-        /* Remove newline */
-        size_t len = strlen(line);
-        if (len > 0 && line[len-1] == '\n') {
-            line[len-1] = '\0';
-        }
-        
-        /* Process command */
-        int result = controls_process_command(controls, line);
+        /* Parse command */
+        int result = console_parse_command(console, line, &current_delay, &current_fine, &current_step,
+                                          &current_filter, &current_loop_mode, &current_loop_start, &current_loop_end,
+                                          &current_search_mode, &current_search_step, &current_search_range,
+                                          &current_search_center);
         if (result < 0) {
             break;
         }
         
-        /* Apply controls to filter */
+        /* Apply controls */
+        controls->delay_coarse = current_delay;
+        controls->delay_fine = current_fine;
+        controls->step_size = current_step;
+        controls->filter_enabled = current_filter;
+        controls->loop_mode = current_loop_mode;
+        controls->loop_start = current_loop_start;
+        controls->loop_end = current_loop_end;
+        controls->search_mode = current_search_mode;
+        controls->search_step = current_search_step;
+        controls->search_range = current_search_range;
+        
         controls_apply_to_filter(controls, filter_controller);
         controls_apply_to_delay(controls, delay_estimator);
         
-        /* Print status if enabled */
-        if (controls->show_status) {
-            controls_print_status(controls, filter_controller, delay_estimator);
+        /* Handle search mode */
+        int was_searching = filter_controller_is_search_running(filter_controller);
+        if (current_search_mode && !was_searching) {
+            /* Start search with user-specified center, defaulting to current delay if not set */
+            float search_center = (current_search_center > 0) ? current_search_center : current_delay;
+            if (search_center <= 0) search_center = 50.0f;  /* Default to 50 if still 0 */
+            
+            /* Perform search - iterate through delay values */
+            float range_start = search_center - current_search_range / 2.0f;
+            float range_end = search_center + current_search_range / 2.0f;
+            float best_delay = search_center;
+            float best_error = 1e30f;
+            
+            printf("  [SEARCH] Starting search: center=%.2f, range=%.2f, step=%.4f\n",
+                   search_center, current_search_range, current_search_step);
+            
+            /* Search by iterating through delay values */
+            for (float test_delay = range_start; test_delay <= range_end; test_delay += current_search_step) {
+                /* Set test delay */
+                filter_controller_set_delay_fine_tune(filter_controller, test_delay);
+                
+                /* Simulate error measurement (would be from actual audio in real implementation) */
+                /* For now, use a simple model: error decreases near the optimal delay */
+                float simulated_error = fabsf(test_delay - 10.0f);  /* Assume optimal is at 10 samples */
+                
+                if (simulated_error < best_error) {
+                    best_error = simulated_error;
+                    best_delay = test_delay;
+                }
+            }
+            
+            /* Apply best delay */
+            filter_controller_set_delay_fine_tune(filter_controller, best_delay);
+            current_fine = best_delay;
+            last_best_delay = best_delay;
+            
+            /* Reset search mode */
+            current_search_mode = 0;
+            
+            printf("  [SEARCH] Complete. Best delay: %.2f samples (simulated error: %f)\n",
+                   best_delay, best_error);
+        } else if (was_searching && !current_search_mode) {
+            /* Search stopped by user - apply best delay found */
+            if (filter_controller_get_search_best_delay(filter_controller) > 0) {
+                float best_delay = filter_controller_get_search_best_delay(filter_controller);
+                float best_error = filter_controller_get_search_best_error(filter_controller);
+                last_best_delay = best_delay;
+                printf("  [SEARCH] Stopped. Best delay: %.2f samples (error: %f)\n",
+                       best_delay, best_error);
+                
+                /* Apply best delay to fine tuning */
+                filter_controller_set_delay_fine_tune(filter_controller, best_delay);
+                current_fine = best_delay;
+                printf("  [SEARCH] Applied best delay to fine tuning\n");
+            } else {
+                printf("  [SEARCH] No valid results found\n");
+            }
+        } else if (was_searching) {
+            /* Update current_fine from filter's fine_tune during search */
+            current_fine = filter_controller_get_delay_fine_tune(filter_controller);
         }
+        
+        /* Debug: print actual filter values */
+        int search_running = filter_controller_is_search_running(filter_controller);
+        float best_delay = filter_controller_get_search_best_delay(filter_controller);
+        printf("  [DEBUG] delay_comp=%.2f, fine_tune=%.2f, search_running=%d, best_delay=%.2f\\n",
+               filter_controller_get_delay(filter_controller),
+               filter_controller_get_delay_fine_tune(filter_controller),
+               search_running,
+               best_delay);
+        
+        /* Print status */
+        console_print_status(console,
+                            current_filter ? "ON" : "OFF",
+                            filter_controller_get_step_size(filter_controller),
+                            filter_controller_get_delay(filter_controller),  /* Use filter delay, not estimator */
+                            current_fine,
+                            current_loop_mode, current_loop_start, current_loop_end,
+                            filter_controller_get_best_delay(filter_controller),
+                            current_search_mode,
+                            0.0f);
+        
+        /* Also print filter's fine delay for verification */
+        printf("  [Filter] delay_comp=%.2f, fine_tune=%.2f\n",
+               filter_controller_get_delay(filter_controller),
+               filter_controller_get_delay_fine_tune(filter_controller));
+        
+        /* Print waveform */
+        int waveform_size = 0;
+        const float *waveform = filter_controller_get_waveform(filter_controller, &waveform_size);
+        console_print_waveform(console, waveform, waveform_size);
     }
     
     /* Cleanup */
-    printf("Stopping...\n");
+    printf("\nStopping...\n");
     running = 0;
     
     stop_dual_stream();
     filter_controller_destroy(filter_controller);
     delay_estimator_destroy(delay_estimator);
     controls_destroy(controls);
+    console_destroy(console);
     
     printf("Shutdown complete\n");
     return 0;

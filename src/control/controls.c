@@ -171,7 +171,11 @@ void controls_apply_to_filter(UserControls *controls, FilterController *filter) 
     
     filter_controller_set_enabled(filter, controls->filter_enabled);
     filter_controller_set_step_size(filter, controls->step_size);
-    filter_controller_set_delay(filter, controls->delay_coarse);
+    
+    /* Only apply delay_coarse if search is not running */
+    if (!filter_controller_is_search_running(filter)) {
+        filter_controller_set_delay(filter, controls->delay_coarse);
+    }
     filter_controller_set_delay_fine_tune(filter, controls->delay_fine);
     
     if (controls->loop_mode) {

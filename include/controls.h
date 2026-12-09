@@ -38,6 +38,16 @@ typedef struct {
     float waveform_amplitude;      /* Output amplitude scaling */
     float waveform_phase;          /* Phase adjustment */
     
+    /* Loop mode for ANC */
+    int loop_mode;                 /* Loop reference mode */
+    int loop_start;                /* Loop start position (samples) */
+    int loop_end;                  /* Loop end position (samples) */
+    
+    /* Assisted cancellation search */
+    int search_mode;               /* Search mode enabled */
+    float search_step;             /* Search step size */
+    float search_range;            /* Search range */
+    
     /* Status flags */
     int running;                   /* Processing running flag */
     int show_status;               /* Show status flag */

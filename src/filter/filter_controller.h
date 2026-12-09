@@ -10,6 +10,17 @@
 #include "audio_common.h"
 #include <stddef.h>
 
+/* Search state (for dedicated search mode) */
+typedef struct {
+    float center_delay;          /* Center of current search range */
+    float search_range;          /* Total range to search */
+    float step;                  /* Step size */
+    float best_delay;            /* Best delay found */
+    float best_error;            /* Best error (lower is better) */
+    int search_running;          /* Search currently active */
+    int search_complete;         /* Search completed with best result */
+} SearchState;
+
 /* Filter controller state */
 typedef struct {
     LMSFilter *filter;           /* Main LMS filter */
@@ -34,9 +45,13 @@ typedef struct {
     int loop_end;                /* End position in loop */
     
     /* Assisted cancellation search */
+    int search_mode;             /* Search mode enabled */
     float search_step;           /* Step size for search */
     float best_error;            /* Best error found during search */
     float best_delay;            /* Delay with best error */
+    
+    /* Dedicated search state (for interactive search) */
+    SearchState search_state;
 } FilterController;
 
 /* Create filter controller */
@@ -85,8 +100,25 @@ void filter_controller_enable_loop_mode(FilterController *controller, int enable
 void filter_controller_set_loop_size(FilterController *controller, int size);
 void filter_controller_set_loop_range(FilterController *controller, int start, int end);
 int filter_controller_get_loop_mode(const FilterController *controller);
+int filter_controller_get_loop_start(const FilterController *controller);
+int filter_controller_get_loop_end(const FilterController *controller);
 
-/* Assisted cancellation search */
+/* Search mode */
+int filter_controller_get_search_mode(const FilterController *controller);
+
+/* Search control functions */
+void filter_controller_start_search_mode(FilterController *controller, 
+                                        float center_delay, 
+                                        float search_range, 
+                                        float step);
+void filter_controller_stop_search_mode(FilterController *controller);
+int filter_controller_is_search_running(const FilterController *controller);
+float filter_controller_get_search_best_delay(FilterController *controller);
+float filter_controller_get_search_best_error(FilterController *controller);
+int filter_controller_process_search(FilterController *controller, float reference, float error);
+float filter_controller_get_search_progress(const FilterController *controller);
+
+/* Assisted cancellation search - legacy */
 void filter_controller_start_search(FilterController *controller, float search_range, float step);
 int filter_controller_search_step(FilterController *controller, float reference, float error);
 float filter_controller_get_best_delay(FilterController *controller);

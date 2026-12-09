@@ -27,3 +27,13 @@ add_executable(dual_stream_test dual_stream_test.c)
 target_include_directories(dual_stream_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(dual_stream_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(dual_stream_test PRIVATE ${PORTAUDIO_LIBRARIES})
+
+add_executable(console_test console_test.c)
+target_include_directories(console_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(console_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
+target_link_libraries(console_test PRIVATE ${PORTAUDIO_LIBRARIES})
+
+add_executable(filter_delay_test filter_delay_test.c)
+target_include_directories(filter_delay_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(filter_delay_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
+target_link_libraries(filter_delay_test PRIVATE ${PORTAUDIO_LIBRARIES} ${CMAKE_BINARY_DIR}/lib/Release/anc_filter.lib)
