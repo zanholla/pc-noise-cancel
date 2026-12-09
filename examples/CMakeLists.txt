@@ -22,3 +22,8 @@ add_executable(loopback_test loopback_test.c)
 target_include_directories(loopback_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(loopback_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(loopback_test PRIVATE ${PORTAUDIO_LIBRARIES})
+
+add_executable(dual_stream_test dual_stream_test.c)
+target_include_directories(dual_stream_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(dual_stream_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
+target_link_libraries(dual_stream_test PRIVATE ${PORTAUDIO_LIBRARIES})

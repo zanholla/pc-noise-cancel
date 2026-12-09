@@ -4,8 +4,11 @@ add_subdirectory(delay)
 add_subdirectory(filter)
 add_subdirectory(control)
 
+# Add dual-stream audio module
+set(DUAL_STREAM_SOURCES dual_stream_audio.c)
+
 # Main executable
-add_executable(anc_processor main.c)
+add_executable(anc_processor main.c ${DUAL_STREAM_SOURCES})
 target_include_directories(anc_processor PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(anc_processor PRIVATE
     anc_audio

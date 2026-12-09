@@ -1,6 +1,6 @@
 /* 
- * Main application entry point
- * Active Noise Cancellation Processor
+ * Main application entry point - Dual-Stream Version
+ * Active Noise Cancellation Processor with separate input/output streams
  */
 
 #include <stdio.h>
@@ -22,12 +22,14 @@
 #include "filter_controller.h"
 #include "controls.h"
 #include "config.h"
+#include "dual_stream_audio.h"
 
 /* Global state */
 static volatile int running = 1;
 static UserControls *controls = NULL;
 static DelayEstimator *delay_estimator = NULL;
 static FilterController *filter_controller = NULL;
+static DualStreamAudio *dsa = NULL;
 static float *reference_buffer = NULL;
 static float *error_buffer = NULL;
 
@@ -37,8 +39,8 @@ static void signal_handler(int signum) {
     running = 0;
 }
 
-/* Audio callback function */
-static int audio_callback(
+/* Audio callback function - for input stream only */
+static int dsa_input_callback(
     const void *input,
     void *output,
     unsigned long frame_count,
@@ -46,49 +48,62 @@ static int audio_callback(
     PaStreamCallbackFlags status_flags,
     void *user_data
 ) {
+    (void)output;
     (void)time_info;
-    (void)user_data;
     
-    /* Check for buffer issues - these are common on Windows with USB audio */
     if (status_flags & (paInputOverflow | paOutputUnderflow)) {
-        /* Buffer overrun/underrun detected - this is common on Windows */
-        /* We'll handle this gracefully by continuing rather than aborting */
-        /* Only print if verbose mode is enabled */
         if (controls && controls->verbose) {
-            fprintf(stderr, "Audio buffer issue detected (overflow/underflow)\n");
+            fprintf(stderr, "Audio buffer issue detected\n");
         }
     }
     
-    /* Cast input/output buffers */
+    /* Cast input buffer */
     const float *in = (const float *)input;
-    float *out = (float *)output;
     
-    /* Process frames */
+    /* Process frames and write to ring buffer */
     for (unsigned long i = 0; i < frame_count; i++) {
-        /* Input is reference microphone (mono) */
         float reference = in[i];
-        
-        /* Error signal - for feedforward ANC, we use the reference signal */
-        /* In a full implementation, this would come from an error microphone */
-        float error = reference;
         
         /* Update delay estimator */
         if (delay_estimator) {
-            delay_estimator_process(delay_estimator, &reference, &error, 1);
+            delay_estimator_process(delay_estimator, &reference, &reference, 1);
         }
         
-        /* Update filter controller */
+        /* Update filter controller and write output to ring buffer */
         if (filter_controller) {
             float output_sample = 0.0f;
-            filter_controller_process(filter_controller, &reference, &error, &output_sample, 1);
+            filter_controller_process(filter_controller, &reference, &reference, &output_sample, 1);
             
-            /* Output the processed signal - negative of reference for cancellation */
-            /* For proper ANC, we invert the reference signal to cancel noise */
-            out[i] = -output_sample;
-        } else {
-            /* Pass through - output silence when filter is disabled */
-            out[i] = 0.0f;
+            /* Write to ring buffer for output stream */
+            dsa_ring_buffer_write(dsa, &output_sample, 1);
         }
+    }
+    
+    return paContinue;
+}
+
+/* Output callback - just plays from ring buffer */
+static int dsa_output_callback(
+    const void *input,
+    void *output,
+    unsigned long frame_count,
+    const PaStreamCallbackTimeInfo *time_info,
+    PaStreamCallbackFlags status_flags,
+    void *user_data
+) {
+    (void)input;
+    (void)time_info;
+    
+    if (status_flags & (paInputOverflow | paOutputUnderflow)) {
+        if (controls && controls->verbose) {
+            fprintf(stderr, "Audio buffer issue detected\n");
+        }
+    }
+    
+    /* Output is handled by reading from ring buffer */
+    float *out = (float *)output;
+    for (unsigned long i = 0; i < frame_count; i++) {
+        dsa_ring_buffer_read(dsa, &out[i], 1);
     }
     
     return paContinue;
@@ -155,135 +170,78 @@ static AudioError init_audio(AudioParams *params) {
     return AUDIO_ERROR_NONE;
 }
 
-/* Start audio stream */
-static AudioError start_audio_stream(AudioParams *params) {
-    PaError pa_err;
-    PaStream *stream;
-    PaStreamParameters input_params, output_params;
-    
+/* Start dual-stream audio */
+static AudioError start_dual_stream(AudioParams *params) {
     if (!params) return AUDIO_ERROR_INVALID_PARAMETER;
     
-    /* Get device info for latency settings */
-    const PaDeviceInfo *input_info = Pa_GetDeviceInfo(params->input_device_id);
-    const PaDeviceInfo *output_info = Pa_GetDeviceInfo(params->output_device_id);
+    printf("Opening input stream on device %d...\n", params->input_device_id);
+    printf("Opening output stream on device %d...\n", params->output_device_id);
     
-    /* Check if devices can support full-duplex operation */
-    /* For Windows with different devices, this often fails */
-    /* We need to check if both devices support their opposite operations */
-    int input_can_play = input_info->maxOutputChannels > 0;
-    int output_can_record = output_info->maxInputChannels > 0;
-    
-    if (!input_can_play && !output_can_record) {
-        /* Neither device supports both operations - common with virtual audio devices */
-        /* This is the typical setup for ANC, but requires special handling */
-        fprintf(stderr, "Warning: Input device %d cannot output, output device %d cannot input\n",
-                params->input_device_id, params->output_device_id);
-        fprintf(stderr, "Note: This setup requires WASAPI loopback or a single full-duplex device.\n");
-        fprintf(stderr, "Consider using:\n");
-        fprintf(stderr, "  - A single headset/microphone combo device\n");
-        fprintf(stderr, "  - WASAPI loopback devices (if available)\n");
-        fprintf(stderr, "  - A different virtual audio cable configuration\n");
-    }
-    
-    /* Set up input parameters */
-    input_params.device = params->input_device_id;
-    input_params.channelCount = 1;  /* Mono */
-    input_params.sampleFormat = paFloat32;
-    /* Use PortAudio's suggested latency for better Windows compatibility */
-    input_params.suggestedLatency = input_info->defaultLowInputLatency;
-    input_params.hostApiSpecificStreamInfo = NULL;
-    
-    /* Set up output parameters */
-    output_params.device = params->output_device_id;
-    output_params.channelCount = 1;  /* Mono */
-    output_params.sampleFormat = paFloat32;
-    /* Use PortAudio's suggested latency for better Windows compatibility */
-    output_params.suggestedLatency = output_info->defaultLowOutputLatency;
-    output_params.hostApiSpecificStreamInfo = NULL;
-    
-    printf("Attempting full-duplex audio with devices %d (input) and %d (output)...\n",
-           params->input_device_id, params->output_device_id);
-    
-    /* Open stream */
-    pa_err = Pa_OpenStream(
-        &stream,
-        &input_params,
-        &output_params,
-        params->sample_rate,
-        params->frames_per_buffer,
-        paNoFlag,
-        audio_callback,
-        NULL
+    /* Create dual-stream audio */
+    dsa = dsa_create(
+        params->input_device_id,
+        params->output_device_id,
+        (int)params->sample_rate,
+        params->input_channels,
+        params->output_channels,
+        params->frames_per_buffer
     );
     
-    if (pa_err != paNoError) {
-        fprintf(stderr, "Failed to open audio stream: %s\n", Pa_GetErrorText(pa_err));
-        
-        /* Provide helpful suggestions */
-        if (pa_err == paUnanticipatedHostError) {
-            fprintf(stderr, "\nHost error detected. Common causes on Windows:\n");
-            fprintf(stderr, "  1. Devices don't support full-duplex together\n");
-            fprintf(stderr, "  2. Sample rate mismatch between devices\n");
-            fprintf(stderr, "  3. WASAPI exclusive mode conflict\n");
-            fprintf(stderr, "  4. Virtual audio device configuration issue\n");
-        }
-        
-        return AUDIO_ERROR_STREAM_OPEN;
+    if (!dsa) {
+        fprintf(stderr, "Failed to create dual-stream audio\n");
+        return AUDIO_ERROR_MEMORY;
     }
     
-    /* Start stream */
-    pa_err = Pa_StartStream(stream);
-    if (pa_err != paNoError) {
-        fprintf(stderr, "Failed to start audio stream: %s\n", Pa_GetErrorText(pa_err));
-        Pa_CloseStream(stream);
+    printf("Dual-stream audio created successfully\n");
+    
+    /* Start the streams */
+    PaError err = dsa_start(dsa);
+    if (err != paNoError) {
+        fprintf(stderr, "Failed to start dual-stream audio: %s\n", Pa_GetErrorText(err));
+        dsa_destroy(dsa);
+        dsa = NULL;
         return AUDIO_ERROR_STREAM_START;
     }
     
-    printf("Audio stream started at %.1f Hz\n", params->sample_rate);
-    
-    /* Warn about sample rate if it's not the device's default */
-    if (input_info->defaultSampleRate != params->sample_rate || 
-        output_info->defaultSampleRate != params->sample_rate) {
-        fprintf(stderr, "Warning: Using sample rate %.1f Hz (device defaults: %.1f Hz / %.1f Hz)\n",
-                params->sample_rate, 
-                input_info->defaultSampleRate, 
-                output_info->defaultSampleRate);
-        fprintf(stderr, "Consider using -s %.1f for better compatibility\n",
-                (input_info->defaultSampleRate > output_info->defaultSampleRate) ? 
-                input_info->defaultSampleRate : output_info->defaultSampleRate);
-    }
-    
+    printf("Audio streams started successfully\n");
     return AUDIO_ERROR_NONE;
 }
 
-/* Stop audio stream */
-static void stop_audio_stream(PaStream *stream) {
-    if (stream) {
-        Pa_StopStream(stream);
-        Pa_CloseStream(stream);
+/* Stop dual-stream audio */
+static void stop_dual_stream(void) {
+    if (dsa) {
+        dsa_stop(dsa);
+        dsa_destroy(dsa);
+        dsa = NULL;
     }
 }
 
 /* Print help */
 static void print_help(const char *prog_name) {
-    printf("ANC Processor - Active Noise Cancellation\n");
+    printf("ANC Processor - Active Noise Cancellation (Dual-Stream)\n");
     printf("Usage: %s [options]\n\n", prog_name);
     printf("Options:\n");
     printf("  -h, --help        Show this help message\n");
     printf("  -v, --verbose     Enable verbose output\n");
     printf("  -q, --quiet       Disable status display\n");
-    printf("  -i, --input N     Use input device N\n");
-    printf("  -o, --output N    Use output device N\n");
-    printf("  -s, --samplerate  Sample rate (default: 44100)\n");
+    printf("  -i, --input N     Use input device N (microphone)\n");
+    printf("  -o, --output N    Use output device N (speakers/headphones)\n");
+    printf("  -s, --samplerate  Sample rate (default: auto-detect)\n");
     printf("  -b, --buffersize  Buffer size (default: 1024)\n\n");
-    printf("Windows Audio Device Notes:\n");
-    printf("  - Some devices (especially virtual audio devices) cannot do full-duplex\n");
-    printf("  - Use the same device for input and output if possible\n");
-    printf("  - Try loopback devices for 'what you hear' capture\n");
-    printf("  - Run devs_test.exe to see available devices and their capabilities\n\n");
+    printf("Windows Audio Setup for ANC:\n");
+    printf("  For ambient noise cancellation with separate devices:\n");
+    printf("  - Input: Your microphone device (captures ambient noise)\n");
+    printf("  - Output: Your speakers/headphones (plays cancellation signal)\n");
+    printf("  - The processor generates inverse signal to cancel noise\n\n");
+    printf("  Example with USB mic and Realtek speakers:\n");
+    printf("    %s -i 1 -o 14 -b 1024 -s 48000 -v\n\n", prog_name);
+    printf("  For single headset device, use same device for input and output:\n");
+    printf("    %s -i 14 -o 14 -b 1024 -s 48000\n\n", prog_name);
+    printf("  Run: devs_test.exe\n");
+    printf("  To see all available devices and their capabilities\n\n");
     printf("Examples:\n");
     printf("  %s -v\n", prog_name);
-    printf("  %s -i 1 -o 13 -b 2048 -v\n", prog_name);
+    printf("  %s -i 1 -o 14 -b 1024 -s 48000 -v\n", prog_name);
 }
 
 /* Main function */
@@ -293,8 +251,8 @@ int main(int argc, char *argv[]) {
     params.output_device_id = -1;
     params.input_channels = 1;
     params.output_channels = 1;
-    params.sample_rate = 44100.0;
-    params.frames_per_buffer = 1024;  /* Increased for Windows compatibility */
+    params.sample_rate = 48000.0;  /* Default to 48kHz for better stability */
+    params.frames_per_buffer = 1024;
     int verbose = 0;
     
     /* Parse command line arguments */
@@ -322,9 +280,9 @@ int main(int argc, char *argv[]) {
         } else if (strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "--buffersize") == 0) {
             if (i + 1 < argc) {
                 int val = atoi(argv[++i]);
-                /* Clamp buffer size to reasonable range (64-2048) */
+                /* Clamp buffer size to reasonable range (64-4096 for dual-stream) */
                 if (val < 64) val = 64;
-                if (val > 2048) val = 2048;
+                if (val > 4096) val = 4096;
                 params.frames_per_buffer = (unsigned int)val;
             }
         }
@@ -369,11 +327,10 @@ int main(int argc, char *argv[]) {
     signal(SIGINT, signal_handler);
     signal(SIGTERM, signal_handler);
     
-    /* Start audio stream */
-    PaStream *stream = NULL;
-    err = start_audio_stream(&params);
+    /* Start dual-stream audio */
+    err = start_dual_stream(&params);
     if (err != AUDIO_ERROR_NONE) {
-        fprintf(stderr, "Failed to start audio stream\n");
+        fprintf(stderr, "Failed to start audio streams\n");
         filter_controller_destroy(filter_controller);
         delay_estimator_destroy(delay_estimator);
         controls_destroy(controls);
@@ -418,11 +375,10 @@ int main(int argc, char *argv[]) {
     printf("Stopping...\n");
     running = 0;
     
-    stop_audio_stream(stream);
+    stop_dual_stream();
     filter_controller_destroy(filter_controller);
     delay_estimator_destroy(delay_estimator);
     controls_destroy(controls);
-    audio_term();
     
     printf("Shutdown complete\n");
     return 0;
