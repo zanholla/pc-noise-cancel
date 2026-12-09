@@ -74,6 +74,9 @@ static int dsa_input_callback(
             float output_sample = 0.0f;
             filter_controller_process(filter_controller, &reference, &reference, &output_sample, 1);
             
+            /* Update waveform visualization */
+            filter_controller_update_waveform(filter_controller, &reference, 1);
+            
             /* Write to ring buffer for output stream */
             dsa_ring_buffer_write(dsa, &output_sample, 1);
         }
