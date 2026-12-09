@@ -12,20 +12,10 @@
 /* PortAudio includes */
 #include "portaudio.h"
 
-/* Platform-specific includes */
-#ifdef _WIN32
-#include <windows.h>
-#include <sys/time.h>
-#include <sys/select.h>
-#else
-#include <unistd.h>
-#include <sys/time.h>
-#include <sys/select.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#endif
+/* Platform abstraction */
+#include "platform.h"
 
+/* Project headers */
 #include "audio_common.h"
 #include "delay_estimator.h"
 #include "lms_filter.h"

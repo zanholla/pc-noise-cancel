@@ -102,20 +102,25 @@ $env:PORTAUDIO_LIB = "C:\portaudio\lib"
 ### Step 4: Build PCNoiseCancel
 
 ```powershell
-# Navigate to project
-cd path\to\pcnoisecancel
+# Navigate to your project directory
+cd C:\path\to\pc-noise-cancel
 
 # Create build directory
 mkdir build
 cd build
 
 # Configure with CMake
-# Note: The -DPortAudio_DIR should be the directory containing PortAudioConfig.cmake
-cmake -G "Visual Studio 17 2022" ^
-    -DPortAudio_DIR=C:/portaudio ^
-    -DCMAKE_PREFIX_PATH=C:/portaudio ^
-    -DPortAudio_INCLUDE_DIR=C:/portaudio/include ^
-    -DPortAudio_LIBRARY=C:/portaudio/lib/portaudio.lib ..
+# Replace C:\path\to\portaudio with your actual PortAudio installation
+
+# Option A: Using find_package (if PortAudioConfig.cmake exists)
+cmake -G "Visual Studio 17 2022" -A x64 ^
+    -DPortAudio_DIR=C:/path/to/portaudio ^
+    -DCMAKE_PREFIX_PATH=C:/path/to/portaudio ..
+
+# Option B: Explicit paths (if find_package doesn't work)
+cmake -G "Visual Studio 17 2022" -A x64 ^
+    -DPortAudio_LIBRARY=C:/path/to/portaudio/build/Release/portaudio.lib ^
+    -DPortAudio_INCLUDE_DIR=C:/path/to/portaudio/include ..
 
 # Build
 cmake --build . --config Release
@@ -134,8 +139,9 @@ Find where PortAudio was installed. Typical locations:
 ### Step 2: Configure CMake with Custom Paths
 
 ```powershell
-cd path\to\pcnoisecancel\build
+cd C:\path\to\pc-noisecancel\build
 
+# Replace C:\path\to\portaudio with your actual PortAudio installation
 cmake -G "Visual Studio 17 2022" ^
     -DPortAudio_DIR="C:\path\to\portaudio" ^
     -DCMAKE_PREFIX_PATH="C:\path\to\portaudio" ..
@@ -188,13 +194,13 @@ cmake -G "Visual Studio 17 2022" -DPortAudio_DIR=C:/portaudio ..
 #### Error: "Cannot open include file: 'portaudio.h': No such file or directory"
 **Cause**: PortAudio include directory not found by CMake.
 
-**Solution**: Explicitly specify the PortAudio paths:
+**Solution**: Explicitly specify the PortAudio paths (replace paths with your actual installation):
 ```powershell
 cmake -G "Visual Studio 17 2022" ^
-    -DPortAudio_DIR=C:/portaudio ^
-    -DCMAKE_PREFIX_PATH=C:/portaudio ^
-    -DPortAudio_INCLUDE_DIR=C:/portaudio/include ^
-    -DPortAudio_LIBRARY=C:/portaudio/lib/portaudio.lib ..
+    -DPortAudio_DIR=C:/path/to/portaudio ^
+    -DCMAKE_PREFIX_PATH=C:/path/to/portaudio ^
+    -DPortAudio_INCLUDE_DIR=C:/path/to/portaudio/include ^
+    -DPortAudio_LIBRARY=C:/path/to/portaudio/lib/portaudio.lib ..
 ```
 
 ## Testing on Windows
@@ -232,8 +238,18 @@ After building, test the installation:
 .\Release\devs_test.exe --output
 ```
 
-## Notes
+## Getting Help
 
-- Windows audio latency is typically higher than Linux due to different audio subsystems
-- Consider using ASIO drivers for lower latency on Windows
-- Some audio devices may not support full-duplex operation
+If you encounter issues:
+
+1. Check that PortAudio is correctly installed
+2. Verify your build architecture matches (x64 vs x86)
+3. Ensure audio drivers are up to date
+4. Run `devs_test.exe` to verify device detection
+5. Check the [troubleshooting section](#troubleshooting) above
+
+## Additional Resources
+
+- [../README.md](../README.md) - Project overview and quick start
+- [../Windows_BUILD.md](../Windows_BUILD.md) - Detailed Windows setup guide
+- [../docs/TESTING.md](../docs/TESTING.md) - Testing procedures

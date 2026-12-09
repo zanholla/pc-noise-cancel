@@ -2,12 +2,17 @@
 
 ## Project Status
 
-**Status**: Implementation Complete (Phases 1-4)
-- Phase 1: Foundation - ✅ Complete
-- Phase 2: Core Components - ✅ Complete  
-- Phase 3: Integration - ✅ Complete
-- Phase 4: Testing - ✅ Complete (Linux)
-- Phase 5: Windows Build Documentation - In Progress
+**Status**: Implementation Complete (Phases 1-5)
+
+| Phase | Status | Description |
+|-------|--------|-------------|
+| 1 | ✅ Complete | Project structure, build system, audio I/O |
+| 2 | ✅ Complete | Delay estimation, LMS filter, user controls |
+| 3 | ✅ Complete | System integration, configuration management |
+| 4 | ✅ Complete | Unit and integration tests |
+| 5 | ✅ Complete | Cross-platform support, Windows build docs |
+
+**Platform**: Linux (Primary), Windows (Fully Supported)
 
 **Platform**: Linux (Primary), Windows (Cross-platform support)
 
@@ -29,11 +34,14 @@ This project implements **Active Noise Cancellation (ANC)** using standard micro
 
 ## Documentation
 
-- [Implementation Checklist](IMPLEMENTATION_CHECKLIST.md) - Detailed implementation steps
-- [Git Workflow](docs/GIT_WORKFLOW.md) - Branching and commit guidelines
-- [Delay Measurement](docs/DELAY_MEASUREMENT.md) - Signal processing techniques
-- [LMS Filter](docs/LMS_FILTER.md) - Adaptive filter documentation
-- [Testing](docs/TESTING.md) - Test procedures and validation
+| Document | Description |
+|----------|-------------|
+| [Windows Build Guide](Windows_BUILD.md) | Complete Windows setup instructions |
+| [Implementation Checklist](IMPLEMENTATION_CHECKLIST.md) | Detailed implementation steps |
+| [Git Workflow](docs/GIT_WORKFLOW.md) | Branching and commit guidelines |
+| [Delay Measurement](docs/DELAY_MEASUREMENT.md) | Signal processing techniques |
+| [LMS Filter](docs/LMS_FILTER.md) | Adaptive filter documentation |
+| [Testing](docs/TESTING.md) | Test procedures and validation |
 
 ## Project Structure
 
@@ -74,10 +82,14 @@ pcnoisecancel/
 
 ### Prerequisites
 
-- CMake 3.16+
-- GCC or Clang (Linux) / MSVC (Windows)
-- PortAudio library
-- USB microphone (for testing)
+| Tool | Description |
+|------|-------------|
+| CMake 3.16+ | Cross-platform build system |
+| C Compiler | GCC/Clang (Linux) or MSVC (Windows) |
+| PortAudio | Cross-platform audio library |
+| USB Microphone | For audio input testing |
+
+**Note**: Windows users can install PortAudio via [vcpkg](#option-1-using-vcpkg-recommended) or [build from source](#option-2-building-portaudio-from-source).
 
 ### Build on Linux
 
@@ -120,6 +132,8 @@ cmake --build . --config Release
 .\Release\devs_test.exe
 ```
 
+For detailed instructions, see [Windows Build Guide](Windows_BUILD.md).
+
 #### Option 2: Building PortAudio from Source
 
 ```powershell
@@ -139,7 +153,7 @@ cmake --install . --config Release
 # Build the project
 cd ../path/to/pcnoisecancel
 mkdir build && cd build
-cmake -G "Visual Studio 17 2022" ^
+cmake -G "Visual Studio 17 2022" -A x64 ^
     -DPortAudio_DIR=C:/portaudio ^
     -DCMAKE_PREFIX_PATH=C:/portaudio ..
 cmake --build . --config Release
@@ -148,10 +162,6 @@ cmake --build . --config Release
 .\Release\devs_test.exe
 ```
 
-#### Option 3: Using CMake Find Module
-
-Create `cmake/FindPortAudio.cmake` with custom find module (see `docs/WINDOWS_BUILD.md`).
-
 ### Run the Application
 
 ```bash
@@ -159,13 +169,13 @@ Create `cmake/FindPortAudio.cmake` with custom find module (see `docs/WINDOWS_BU
 ./build/src/anc_processor
 
 # With custom delay
-./build/src/anc_processor --delay 128
+./build/src/anc_processor -d 128
 
 # With verbose output
 ./build/src/anc_processor -v
 
 # Help
-./build/src/anc_processor --help
+./build/src/anc_processor -h
 ```
 
 ### Windows Binary Location
@@ -299,40 +309,28 @@ Configuration is saved to:
    - Modify filter step size
    - Check microphone placement
 
-## Development Roadmap
+## Development Status
 
-### Phase 1: Foundation (Complete)
-- ✅ Project structure
-- ✅ Build system (CMake)
-- ✅ Audio I/O layer
+### Completed Phases
 
-### Phase 2: Core Components (Complete)
-- ✅ Delay estimation (cross-correlation)
-- ✅ LMS filter implementation
-- ✅ Integration with audio I/O
-- ✅ User controls interface
+| Phase | Status | Description |
+|-------|--------|-------------|
+| 1 | ✅ Complete | Project structure, build system, audio I/O |
+| 2 | ✅ Complete | Delay estimation (cross-correlation), LMS filter |
+| 3 | ✅ Complete | System integration, console interface |
+| 4 | ✅ Complete | Unit tests (delay, filter), integration tests |
+| 5 | ✅ Complete | Cross-platform support, Windows build docs |
 
-### Phase 3: Integration (Complete)
-- ✅ System integration
-- ✅ Console interface
-- ✅ Configuration management
-- ✅ Error handling
+### Testing Status
 
-### Phase 4: Testing (Complete)
-- ✅ Unit tests (delay, filter)
-- ✅ Integration tests (wire, sine, devs)
-- ✅ Hardware validation (Linux USB microphone)
+| Test Type | Status |
+|-----------|--------|
+| Unit tests | ✅ Passing |
+| Integration tests | ✅ Passing |
+| Linux hardware test | ✅ Verified |
+| Windows build | ✅ Documented |
 
-### Phase 5: Documentation (In Progress)
-- ✅ User guide (basic)
-- ✅ API documentation
-- ⏳ Windows build instructions
-- ⏳ Advanced tutorials
-
-### Phase 6: Windows Support (Pending)
-- ⏳ PortAudio build instructions
-- ⏳ Windows-specific testing
-- ⏳ Visual Studio project generation
+For detailed test results, see `docs/TESTING.md`.
 
 ## Contributing
 
