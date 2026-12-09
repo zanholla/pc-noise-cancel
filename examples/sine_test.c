@@ -10,7 +10,7 @@
 
 #define NUM_SECONDS   (4)
 #define SAMPLE_RATE   (44100)
-#define FRAMES_PER_BUFFER (64)
+#define FRAMES_PER_BUFFER (512)
 #define FREQ          (440.0f)  /* A4 note */
 
 typedef struct {

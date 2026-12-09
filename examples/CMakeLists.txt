@@ -17,3 +17,8 @@ add_executable(pink_noise_test pink_noise_test.c)
 target_include_directories(pink_noise_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_include_directories(pink_noise_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
 target_link_libraries(pink_noise_test PRIVATE ${PORTAUDIO_LIBRARIES})
+
+add_executable(loopback_test loopback_test.c)
+target_include_directories(loopback_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(loopback_test PRIVATE ${PORTAUDIO_INCLUDE_DIRS})
+target_link_libraries(loopback_test PRIVATE ${PORTAUDIO_LIBRARIES})

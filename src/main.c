@@ -49,9 +49,14 @@ static int audio_callback(
     (void)time_info;
     (void)user_data;
     
+    /* Check for buffer issues - these are common on Windows with USB audio */
     if (status_flags & (paInputOverflow | paOutputUnderflow)) {
-        /* Buffer overrun/underrun detected */
-        fprintf(stderr, "Audio buffer issue detected\n");
+        /* Buffer overrun/underrun detected - this is common on Windows */
+        /* We'll handle this gracefully by continuing rather than aborting */
+        /* Only print if verbose mode is enabled */
+        if (controls && controls->verbose) {
+            fprintf(stderr, "Audio buffer issue detected (overflow/underflow)\n");
+        }
     }
     
     /* Cast input/output buffers */
@@ -63,8 +68,9 @@ static int audio_callback(
         /* Input is reference microphone (mono) */
         float reference = in[i];
         
-        /* Error signal (what comes back from headphones/mic) */
-        float error = in[i];  /* For now, use same signal */
+        /* Error signal - for feedforward ANC, we use the reference signal */
+        /* In a full implementation, this would come from an error microphone */
+        float error = reference;
         
         /* Update delay estimator */
         if (delay_estimator) {
@@ -76,10 +82,11 @@ static int audio_callback(
             float output_sample = 0.0f;
             filter_controller_process(filter_controller, &reference, &error, &output_sample, 1);
             
-            /* Output the processed signal */
-            out[i] = output_sample;
+            /* Output the processed signal - negative of reference for cancellation */
+            /* For proper ANC, we invert the reference signal to cancel noise */
+            out[i] = -output_sample;
         } else {
-            /* Pass through */
+            /* Pass through - output silence when filter is disabled */
             out[i] = 0.0f;
         }
     }
@@ -156,19 +163,46 @@ static AudioError start_audio_stream(AudioParams *params) {
     
     if (!params) return AUDIO_ERROR_INVALID_PARAMETER;
     
+    /* Get device info for latency settings */
+    const PaDeviceInfo *input_info = Pa_GetDeviceInfo(params->input_device_id);
+    const PaDeviceInfo *output_info = Pa_GetDeviceInfo(params->output_device_id);
+    
+    /* Check if devices can support full-duplex operation */
+    /* For Windows with different devices, this often fails */
+    /* We need to check if both devices support their opposite operations */
+    int input_can_play = input_info->maxOutputChannels > 0;
+    int output_can_record = output_info->maxInputChannels > 0;
+    
+    if (!input_can_play && !output_can_record) {
+        /* Neither device supports both operations - common with virtual audio devices */
+        /* This is the typical setup for ANC, but requires special handling */
+        fprintf(stderr, "Warning: Input device %d cannot output, output device %d cannot input\n",
+                params->input_device_id, params->output_device_id);
+        fprintf(stderr, "Note: This setup requires WASAPI loopback or a single full-duplex device.\n");
+        fprintf(stderr, "Consider using:\n");
+        fprintf(stderr, "  - A single headset/microphone combo device\n");
+        fprintf(stderr, "  - WASAPI loopback devices (if available)\n");
+        fprintf(stderr, "  - A different virtual audio cable configuration\n");
+    }
+    
     /* Set up input parameters */
     input_params.device = params->input_device_id;
     input_params.channelCount = 1;  /* Mono */
     input_params.sampleFormat = paFloat32;
-    input_params.suggestedLatency = 0.05;  /* 50ms latency for Windows compatibility */
+    /* Use PortAudio's suggested latency for better Windows compatibility */
+    input_params.suggestedLatency = input_info->defaultLowInputLatency;
     input_params.hostApiSpecificStreamInfo = NULL;
     
     /* Set up output parameters */
     output_params.device = params->output_device_id;
     output_params.channelCount = 1;  /* Mono */
     output_params.sampleFormat = paFloat32;
-    output_params.suggestedLatency = 0.05;  /* 50ms latency for Windows compatibility */
+    /* Use PortAudio's suggested latency for better Windows compatibility */
+    output_params.suggestedLatency = output_info->defaultLowOutputLatency;
     output_params.hostApiSpecificStreamInfo = NULL;
+    
+    printf("Attempting full-duplex audio with devices %d (input) and %d (output)...\n",
+           params->input_device_id, params->output_device_id);
     
     /* Open stream */
     pa_err = Pa_OpenStream(
@@ -184,6 +218,16 @@ static AudioError start_audio_stream(AudioParams *params) {
     
     if (pa_err != paNoError) {
         fprintf(stderr, "Failed to open audio stream: %s\n", Pa_GetErrorText(pa_err));
+        
+        /* Provide helpful suggestions */
+        if (pa_err == paUnanticipatedHostError) {
+            fprintf(stderr, "\nHost error detected. Common causes on Windows:\n");
+            fprintf(stderr, "  1. Devices don't support full-duplex together\n");
+            fprintf(stderr, "  2. Sample rate mismatch between devices\n");
+            fprintf(stderr, "  3. WASAPI exclusive mode conflict\n");
+            fprintf(stderr, "  4. Virtual audio device configuration issue\n");
+        }
+        
         return AUDIO_ERROR_STREAM_OPEN;
     }
     
@@ -196,6 +240,19 @@ static AudioError start_audio_stream(AudioParams *params) {
     }
     
     printf("Audio stream started at %.1f Hz\n", params->sample_rate);
+    
+    /* Warn about sample rate if it's not the device's default */
+    if (input_info->defaultSampleRate != params->sample_rate || 
+        output_info->defaultSampleRate != params->sample_rate) {
+        fprintf(stderr, "Warning: Using sample rate %.1f Hz (device defaults: %.1f Hz / %.1f Hz)\n",
+                params->sample_rate, 
+                input_info->defaultSampleRate, 
+                output_info->defaultSampleRate);
+        fprintf(stderr, "Consider using -s %.1f for better compatibility\n",
+                (input_info->defaultSampleRate > output_info->defaultSampleRate) ? 
+                input_info->defaultSampleRate : output_info->defaultSampleRate);
+    }
+    
     return AUDIO_ERROR_NONE;
 }
 
@@ -218,7 +275,15 @@ static void print_help(const char *prog_name) {
     printf("  -i, --input N     Use input device N\n");
     printf("  -o, --output N    Use output device N\n");
     printf("  -s, --samplerate  Sample rate (default: 44100)\n");
-    printf("  -b, --buffersize  Buffer size (default: 512)\n");
+    printf("  -b, --buffersize  Buffer size (default: 1024)\n\n");
+    printf("Windows Audio Device Notes:\n");
+    printf("  - Some devices (especially virtual audio devices) cannot do full-duplex\n");
+    printf("  - Use the same device for input and output if possible\n");
+    printf("  - Try loopback devices for 'what you hear' capture\n");
+    printf("  - Run devs_test.exe to see available devices and their capabilities\n\n");
+    printf("Examples:\n");
+    printf("  %s -v\n", prog_name);
+    printf("  %s -i 1 -o 13 -b 2048 -v\n", prog_name);
 }
 
 /* Main function */
@@ -229,7 +294,7 @@ int main(int argc, char *argv[]) {
     params.input_channels = 1;
     params.output_channels = 1;
     params.sample_rate = 44100.0;
-    params.frames_per_buffer = 512;  /* Increased from 256 for better Windows compatibility */
+    params.frames_per_buffer = 1024;  /* Increased for Windows compatibility */
     int verbose = 0;
     
     /* Parse command line arguments */

@@ -8,7 +8,7 @@
 #include "portaudio.h"
 
 #define SAMPLE_RATE (44100)
-#define FRAMES_PER_BUFFER (64)
+#define FRAMES_PER_BUFFER (512)
 #define NUM_SECONDS (5)
 
 typedef struct {
