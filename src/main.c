@@ -160,14 +160,14 @@ static AudioError start_audio_stream(AudioParams *params) {
     input_params.device = params->input_device_id;
     input_params.channelCount = 1;  /* Mono */
     input_params.sampleFormat = paFloat32;
-    input_params.suggestedLatency = 0.01;  /* 10ms */
+    input_params.suggestedLatency = 0.05;  /* 50ms latency for Windows compatibility */
     input_params.hostApiSpecificStreamInfo = NULL;
     
     /* Set up output parameters */
     output_params.device = params->output_device_id;
     output_params.channelCount = 1;  /* Mono */
     output_params.sampleFormat = paFloat32;
-    output_params.suggestedLatency = 0.01;  /* 10ms */
+    output_params.suggestedLatency = 0.05;  /* 50ms latency for Windows compatibility */
     output_params.hostApiSpecificStreamInfo = NULL;
     
     /* Open stream */
@@ -218,7 +218,7 @@ static void print_help(const char *prog_name) {
     printf("  -i, --input N     Use input device N\n");
     printf("  -o, --output N    Use output device N\n");
     printf("  -s, --samplerate  Sample rate (default: 44100)\n");
-    printf("  -b, --buffersize  Buffer size (default: 256)\n");
+    printf("  -b, --buffersize  Buffer size (default: 512)\n");
 }
 
 /* Main function */
@@ -229,7 +229,7 @@ int main(int argc, char *argv[]) {
     params.input_channels = 1;
     params.output_channels = 1;
     params.sample_rate = 44100.0;
-    params.frames_per_buffer = 256;
+    params.frames_per_buffer = 512;  /* Increased from 256 for better Windows compatibility */
     int verbose = 0;
     
     /* Parse command line arguments */
@@ -256,7 +256,11 @@ int main(int argc, char *argv[]) {
             }
         } else if (strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "--buffersize") == 0) {
             if (i + 1 < argc) {
-                params.frames_per_buffer = atoi(argv[++i]);
+                int val = atoi(argv[++i]);
+                /* Clamp buffer size to reasonable range (64-2048) */
+                if (val < 64) val = 64;
+                if (val > 2048) val = 2048;
+                params.frames_per_buffer = (unsigned int)val;
             }
         }
     }

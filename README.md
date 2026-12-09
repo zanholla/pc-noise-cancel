@@ -178,6 +178,23 @@ cmake --build . --config Release
 ./build/src/anc_processor -h
 ```
 
+### Windows Audio Performance
+
+Windows may require larger buffer sizes for stable audio. Try these options:
+
+```powershell
+# Use larger buffer for Windows stability
+.\Release\anc_processor.exe -b 1024
+
+# With custom device IDs and larger buffer
+.\Release\anc_processor.exe -i 1 -o 13 -b 1024 -v
+```
+
+**Buffer Size Guide:**
+- **64-256**: Low latency (Linux, fast systems)
+- **512**: Default (good balance)
+- **1024-2048**: High latency (Windows with VB-Audio, USB devices)
+
 ### Windows Binary Location
 
 ```powershell
@@ -290,7 +307,24 @@ Configuration is saved to:
 - **CPU Usage**: <50% on target hardware
 - **Memory**: ~10MB peak usage
 
-## Troubleshooting
+### Windows Audio Performance
+
+Windows may require larger buffer sizes for stable audio. Try these options:
+
+```powershell
+# Use larger buffer for Windows stability
+.\Release\anc_processor.exe -b 1024
+
+# With custom device IDs and larger buffer
+.\Release\anc_processor.exe -i 1 -o 13 -b 1024 -v
+```
+
+**Buffer Size Guide:**
+- **64-256**: Low latency (Linux, fast systems)
+- **512**: Default (good balance)
+- **1024-2048**: High latency (Windows with VB-Audio, USB devices)
+
+### Troubleshooting Audio Issues
 
 ### Common Issues
 

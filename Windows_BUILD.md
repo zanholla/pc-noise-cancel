@@ -179,7 +179,22 @@ Options:
   -i, --input N     Use input device N
   -o, --output N    Use output device N
   -s, --samplerate  Sample rate (default: 44100)
-  -b, --buffersize  Buffer size (default: 256)
+  -b, --buffersize  Buffer size (default: 512)
+```
+
+### Buffer Size Recommendations
+
+Windows audio devices (especially virtual devices like VB-Audio) often require larger buffer sizes for stable operation:
+
+| Buffer Size | Use Case |
+|-------------|----------|
+| 64-256 | Low latency, Linux systems |
+| **512** | Default (balanced) |
+| **1024-2048** | High latency, Windows USB/VB-Audio |
+
+**Example for VB-Audio devices:**
+```powershell
+.\Release\anc_processor.exe -i 1 -o 13 -b 1024 -v
 ```
 
 ### Example Usage
@@ -188,8 +203,11 @@ Options:
 # Run with default settings
 .\Release\anc_processor.exe
 
-# Specify input and output devices
-.\Release\anc_processor.exe -i 1 -o 2
+# With larger buffer for Windows stability
+.\Release\anc_processor.exe -b 1024
+
+# Specify input and output devices with larger buffer
+.\Release\anc_processor.exe -i 1 -o 13 -b 1024
 
 # Use higher sample rate
 .\Release\anc_processor.exe -s 48000
